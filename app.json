@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "ModiApp-V2",
+    "slug": "ModiApp-V2",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "modiappv2",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      
+      },
+    "ios": {
+      "config": {
+        "googleMapsApiKey": "AIzaSyDummy-Key-For-Testing-Only"
+      }
+    }
+  },
+      "edgeToEdgeEnabled": true
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff"
+        }
+      ]
+    ],
+  "ios": {
+    "config": {
+      "googleMapsApiKey": "AIzaSyDummy-Key-For-Testing-Only"
+    }
+  },
+  "experiments": {
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
