@@ -110,7 +110,7 @@ const toggleFavorite = async (eventId) => {
         horizontal
         showsHorizontalScrollIndicator={false}
         style={styles.categoryBar}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 2 }}
       >
         {Object.entries(categories).map(([key, cat]) => {
           const active = selectedCategory === key;
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
   },
   header: {
     backgroundColor: '#8B5FBF',  // 보라색 추가
-    padding: 20,
+    padding: 10,
     borderBottomWidth: 1,
     borderBottomColor: '#e9ecef',
   },
@@ -246,20 +246,24 @@ const styles = StyleSheet.create({
     marginTop: 100,
     color: '#666',
   },
-  categoryBar: {
-    backgroundColor: '#fff',
-    borderBottomWidth: 1,
-    borderBottomColor: '#e9ecef',
-  },
+categoryBar: {
+  backgroundColor: '#fff',     // 원래 흰색으로
+  borderBottomWidth: 1,
+  borderBottomColor: '#e9ecef',
+  height: 70,
+  maxHeight: 70,                   // 적당한 높이로 유지 (원하시는 높이)
+},
   categoryChip: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    marginRight: 8,
-    backgroundColor: '#f8f9fa',
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#e9ecef',
-  },
+  paddingHorizontal: 16,
+  paddingVertical: 2,         // 2로 유지하거나 원하는 값으로
+  marginRight: 8,
+  backgroundColor: '#f8f9fa', // 원래 색상으로
+  borderRadius: 20,           // 원래 둥근 모양으로
+  borderWidth: 1,             // 원래 얇은 테두리로
+  borderColor: '#e9ecef',     // 원래 회색 테두리로
+  alignItems: 'center',        // 세로 가운데 정렬
+  justifyContent: 'center',    // 가로 가운데 정렬
+},
   categoryChipActive: {
     backgroundColor: '#007bff',
     borderColor: '#007bff',
