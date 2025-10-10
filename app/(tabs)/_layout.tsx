@@ -2,8 +2,7 @@ import { IconSymbol } from '@/components/ui/IconSymbol';
 import { Colors } from '@/constants/Colors';
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { Tabs } from 'expo-router';
-import React from 'react';
-import { EventProvider } from '../contexts/EventContext';
+import { EventProvider } from '../EventContext';
 
 
 export default function TabLayout() {

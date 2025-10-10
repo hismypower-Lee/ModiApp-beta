@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useState } from 'react';
 
 // Context 생성
-const EventContext = createContext();
+export const EventContext = createContext();
 
 // Provider 컴포넌트
    
@@ -27,7 +27,7 @@ const EventContext = createContext();
 // API에서 이벤트 불러오기
 const loadEvents = async () => {
   try {
-   const response = await fetch('http://localhost:3001/events');
+   const response = await fetch('http://172.20.10.2:3000/events');
 console.log('API 응답 상태:', response.status);
 const apiEvents = await response.json();
 console.log('API 응답 데이터:', apiEvents);
@@ -77,19 +77,33 @@ setTimeout(() => {
 
   // 새 이벤트 추가
   const addEvent = async (eventData) => {
-    const newEvent = {
-      id: Date.now(), // 간단한 ID 생성
-      ...eventData,
-      isFavorite: false
-    };
-
+  try {
+    // 1. 서버에 POST 요청
+    const response = await fetch('http://172.20.10.2:3000/events', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        ...eventData,
+        isFavorite: false
+      }),
+    });
+    
+    const newEvent = await response.json();
+    
+    // 2. 로컬 state 업데이트
     const updatedEvents = [...events, newEvent];
     setEvents(updatedEvents);
     await saveEvents(updatedEvents);
     
     console.log('✅ 새 이벤트 추가됨:', newEvent.title);
     return newEvent;
-  };
+  } catch (error) {
+    console.error('이벤트 추가 실패:', error);
+    throw error;
+  }
+};
 
   // 즐겨찾기 토글
   const toggleFavorite = async (eventId) => {
@@ -106,6 +120,8 @@ setTimeout(() => {
     events,
     favorites,
     addEvent,
+    loadEvents,        
+    loadFavorites,     
     toggleFavorite,
     setEvents,
     setFavorites
@@ -127,4 +143,5 @@ export const useEvents = () => {
   return context;
 };
 
-export default EventContext;
+
+

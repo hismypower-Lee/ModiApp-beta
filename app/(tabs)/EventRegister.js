@@ -10,7 +10,7 @@ import {
   TouchableOpacity,
   View
 } from 'react-native';
-import { useEvents } from '../contexts/EventContext';
+import { useEvents } from '../EventContext';
 
 
 const EventRegisterScreen = () => {
@@ -65,7 +65,7 @@ const navigation = useNavigation();
 
   // 이벤트 추가
   console.log('addEvent 호출 전:', formData);
-addEvent(formData);
+await addEvent(formData);
 console.log('addEvent 호출 후');
   
   // 간단한 알림
@@ -74,6 +74,7 @@ console.log('addEvent 호출 후');
   // 홈으로 이동
   
 console.log('navigation 호출');
+await new Promise(resolve => setTimeout(resolve, 100));
 navigation.navigate('index');
 console.log('navigation 호출 완료');
           }

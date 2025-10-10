@@ -1,270 +1,260 @@
-import { useEffect, useState } from 'react';
-import { Alert, Linking, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useContext, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import MapView, { Marker } from 'react-native-maps';
+import { EventContext } from '../EventContext';
 
-const MapScreen = () => {
-
+export default function MapScreen() {
+  const { events } = useContext(EventContext);
+  const mapRef = useRef(null);
+  const scrollRef = useRef(null);
   const [selectedEvent, setSelectedEvent] = useState(null);
-  const [selectedMapCategory, setSelectedMapCategory] = useState('all');
 
-  
-  // 창원지 문화 이벤트들
-  const [events, setEvents] = useState([]);
-
-useEffect(() => {
-  fetch('https://modiapp-server-2025-do5r.vercel.app/db.json')
-    .then(response => response.json())
-    .then(data => setEvents(data.events));
-}, []);
-
-  // ✅ 추가: 카테고리 데이터
-  const categories = {
-    all: { name: '전체', emoji: '🗺️' },
-    busking: { name: '버스킹', emoji: '🎸' },
-    concert: { name: '공연', emoji: '🎼' },
-    exhibition: { name: '전시', emoji: '📸' },
-    trekking: { name: '트레킹', emoji: '🥾' },
-    theater: { name: '연극', emoji: '🎭' },
-    book: { name: '북클럽', emoji: '📚' },
-    wellness: { name: '웰니스', emoji: '🧘' },
-    festival: { name: '축제', emoji: '🎪' },
-    workshop: { name: '워크샵', emoji: '🎨' },
-    food: { name: '푸드', emoji: '🍴' }
+  // 🎯 초기 지도 중심 (창원시청 좌표)
+  const initialRegion = {
+    latitude: 35.2280,
+    longitude: 128.6810,
+    latitudeDelta: 0.05,
+    longitudeDelta: 0.05,
   };
 
-  // ✅ 추가: 필터링 로직
-  const filteredEvents = selectedMapCategory === 'all' 
-    ? events 
-    : events.filter(event => event.category === selectedMapCategory);
+  // 📍 마커 클릭했을 때
+  const handleMarkerPress = (event) => {
+    setSelectedEvent(event.id);
+  };
 
-  const openInGoogleMaps = (coordinates, title) => {
-  if (Platform.OS === 'ios') {
-    // iOS에서는 Apple Maps 또는 Google Maps 앱 호출
-    const appleUrl = `maps://maps.apple.com/?q=${encodeURIComponent(title)}&ll=${coordinates}`;
-    const googleUrl = `comgooglemaps://?q=${coordinates}&center=${coordinates}&zoom=14`;
+  // 📋 목록 클릭했을 때
+  const handleEventPress = (event) => {
+    setSelectedEvent(event.id);
     
-    Alert.alert(
-      '지도 앱 선택',
-      title + '의 위치를 확인하시겠습니까?',
-      [
-        { text: '취소', style: 'cancel' },
-        { text: 'Apple 지도', onPress: () => { 
-          Linking.openURL(appleUrl).catch(() => {
-            // Apple Maps가 안 되면 웹 Google Maps
-            const webUrl = `https://www.google.com/maps/search/?api=1&query=${coordinates}`;
-            Linking.openURL(webUrl);
-          });
-        }},
-        { text: 'Google 지도', onPress: () => { 
-          Linking.openURL(googleUrl).catch(() => {
-            // Google Maps 앱이 안 되면 웹 Google Maps
-            const webUrl = `https://www.google.com/maps/search/?api=1&query=${coordinates}`;
-            Linking.openURL(webUrl);
-          });
-        }}
-      ]
-    );
-  } else {
-    // 웹에서는 새 창으로 Google Maps
-    const url = `https://www.google.com/maps/search/?api=1&query=${coordinates}`;
-    window.open(url, "_blank");
-  }
-};
+    // 지도 중심을 해당 이벤트 위치로 이동
+    if (mapRef.current && event.coordinates) {
+      mapRef.current.animateToRegion({
+        latitude: event.coordinates.latitude,
+        longitude: event.coordinates.longitude,
+        latitudeDelta: 0.01,
+        longitudeDelta: 0.01,
+      }, 1000);
+    }
+  };
+
+  // 🎨 카테고리별 마커 색상
+  const getMarkerColor = (category) => {
+    const colors = {
+      'book': '#FF6B6B',
+      'concert': '#4ECDC4',
+      'exhibition': '#FFE66D',
+      'workshop': '#A8E6CF',
+      'festival': '#FF8B94',
+      'market': '#C7CEEA',
+      'sports': '#FFDAB9',
+      'food': '#B4E7CE',
+    };
+    return colors[category] || '#8B8B8B';
+  };
 
   return (
     <View style={styles.container}>
-      {/* 지도 헤더 */}
-      <View style={styles.mapHeader}>
-        <Text style={styles.mapTitle}>🗺️ 창원 문화지도</Text>
-        <Text style={styles.mapSubtitle}>문화 이벤트 위치를 확인하세요</Text>
-      </View>
-
-      {/* ✅ 추가: 카테고리 필터 버튼들 */}
-      <ScrollView 
-        horizontal 
-        style={styles.categoryContainer}
-        showsHorizontalScrollIndicator={false}
-      >
-        {Object.entries(categories).map(([key, category]) => (
-          <TouchableOpacity
-            key={key}
-            style={[
-              styles.categoryButton,
-              selectedMapCategory === key && styles.activeCategoryButton
-            ]}
-            onPress={() => setSelectedMapCategory(key)} // 👈 핵심: 필터링 이벤트
-          >
-            <Text style={styles.categoryEmoji}>{category.emoji}</Text>
-            <Text 
-              style={[
-                styles.categoryText,
-                selectedMapCategory === key && styles.activeCategoryText
-              ]}
-            >
-              {category.name}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
-
-      {/* 지도 영역 (Google Maps Embed) */}
+      {/* 🗺️ 지도 영역 (40%) */}
       <View style={styles.mapContainer}>
-        <View style={{ height: 80, backgroundColor: '#E8F5E8', justifyContent: 'center', alignItems: 'center', borderRadius: 12 }}>
-          <Text style={{ fontSize: 20, color: '#4A90E2', fontWeight: 'bold' }}>🗺️ 창원 지역 지도</Text>
-          <Text style={{ fontSize: 14, color: '#666', marginTop: 8 }}>문화 이벤트 위치를 확인하세요</Text>
+        <MapView
+          ref={mapRef}
+          style={styles.map}
+          initialRegion={initialRegion}
+          showsUserLocation={false}
+          showsMyLocationButton={false}
+        >
+          {/* 📍 모든 이벤트 마커 표시 */}
+          {events.map((event) => {
+            if (!event.coordinates) return null;
+
+            return (
+              <Marker
+                key={event.id}
+                coordinate={event.coordinates}
+                title={event.title}
+                description={event.location}
+                pinColor={getMarkerColor(event.category)}
+                onPress={() => handleMarkerPress(event)}
+              />
+            );
+          })}
+        </MapView>
+
+        {/* 지도 위 제목 오버레이 */}
+        <View style={styles.mapHeader}>
+          <Text style={styles.mapTitle}>🗺️ 창원 문화지도</Text>
+          <Text style={styles.mapSubtitle}>📍 {events.length}개 이벤트</Text>
         </View>
       </View>
 
-      {/* 이벤트 목록 */}
-      <ScrollView style={styles.eventsContainer}>
-        <Text style={styles.eventsTitle}>📍 문화 이벤트 위치</Text>
+      {/* 📋 이벤트 목록 영역 (60%) */}
+      <View style={styles.listContainer}>
+        <Text style={styles.listTitle}>📋 문화 이벤트 목록</Text>
         
-        {filteredEvents.map((event) => ( // 👈 핵심: 필터링된 이벤트만 표시
-          <TouchableOpacity
-            key={event.id}
-            style={styles.eventCard}
-            onPress={() => openInGoogleMaps(event.coordinates, event.title)}
-          >
-            <View style={styles.eventHeader}>
-              <Text style={styles.eventEmoji}>{event.emoji}</Text>
+        <ScrollView 
+          ref={scrollRef}
+          style={styles.scrollView}
+          showsVerticalScrollIndicator={false}
+        >
+          {events.map((event) => (
+            <TouchableOpacity
+              key={event.id}
+              style={[
+                styles.eventCard,
+                selectedEvent === event.id && styles.eventCardSelected
+              ]}
+              onPress={() => handleEventPress(event)}
+            >
+              {/* 카테고리 아이콘 */}
+              <View style={[styles.categoryBadge, { backgroundColor: getMarkerColor(event.category) }]}>
+                <Text style={styles.categoryEmoji}>{event.emoji || '📍'}</Text>
+              </View>
+
+              {/* 이벤트 정보 */}
               <View style={styles.eventInfo}>
-                <Text style={styles.eventTitle}>{event.title}</Text>
-                <Text style={styles.eventDate}>{event.date}</Text>
-                <Text style={styles.eventLocation}>{event.location}</Text>
-                <Text style={styles.eventDescription}>{event.description}</Text>
+                <Text style={styles.eventTitle} numberOfLines={1}>
+                  {event.title}
+                </Text>
+                <Text style={styles.eventDate}>
+                  📅 {event.date} {event.time}
+                </Text>
+                <Text style={styles.eventLocation} numberOfLines={1}>
+                  📍 {event.location}
+                </Text>
               </View>
-              <View style={styles.favoriteButton}>
-                <Text style={styles.favoriteIcon}>❤️</Text>
-              </View>
-            </View>
-          </TouchableOpacity>
-        ))}
-      </ScrollView>
+
+              {/* 선택 표시 */}
+              {selectedEvent === event.id && (
+                <View style={styles.selectedIndicator}>
+                  <Text style={styles.selectedIcon}>✓</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
     </View>
   );
-};
+}
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5F5F5'
+    backgroundColor: '#F5F5F5',
+  },
+
+  // 🗺️ 지도 스타일
+  mapContainer: {
+    height: '40%',
+    position: 'relative',
+  },
+  map: {
+    width: '100%',
+    height: '100%',
   },
   mapHeader: {
-    backgroundColor: '#8B5FBF',
-    padding: 20,
-    alignItems: 'center'
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    right: 10,
+    backgroundColor: 'rgba(139, 92, 246, 0.95)',
+    padding: 15,
+    borderRadius: 12,
+    alignItems: 'center',
   },
   mapTitle: {
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: 'bold',
     color: 'white',
-    marginBottom: 5
   },
   mapSubtitle: {
-    fontSize: 16,
-    color: 'white',
-    opacity: 0.9
-  },
-  
-  // ✅ 추가: 카테고리 버튼 스타일들
-  categoryContainer: {
-    backgroundColor: 'white',
-    paddingVertical: 15,
-    paddingHorizontal: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E0E0E0'
-  },
-  categoryButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 15,
-    paddingVertical: 8,
-    marginHorizontal: 5,
-    borderRadius: 20,
-    backgroundColor: '#F8F9FA',
-    borderWidth: 1,
-    borderColor: '#E9ECEF'
-  },
-  activeCategoryButton: {
-    backgroundColor: '#8B5FBF',
-    borderColor: '#8B5FBF'
-  },
-  categoryEmoji: {
-    fontSize: 16,
-    marginRight: 5
-  },
-  categoryText: {
     fontSize: 14,
-    color: '#495057',
-    fontWeight: '500'
-  },
-  activeCategoryText: {
     color: 'white',
-    fontWeight: 'bold'
+    marginTop: 4,
   },
-  
-  mapContainer: {
-    margin: 15
+
+  // 📋 목록 스타일
+  listContainer: {
+    height: '60%',
+    backgroundColor: 'white',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    marginTop: -20,
+    paddingTop: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 5,
   },
-  eventsContainer: {
-    flex: 1,
-    paddingHorizontal: 15
-  },
-  eventsTitle: {
+  listTitle: {
     fontSize: 18,
     fontWeight: 'bold',
+    color: '#333',
+    paddingHorizontal: 20,
     marginBottom: 15,
-    color: '#333'
   },
+  scrollView: {
+    flex: 1,
+  },
+
+  // 🎴 이벤트 카드 스타일
   eventCard: {
-    backgroundColor: 'white',
-    borderRadius: 12,
-    padding: 15,
-    marginBottom: 12,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4
-  },
-  eventHeader: {
     flexDirection: 'row',
-    alignItems: 'flex-start'
+    backgroundColor: '#FFFFFF',
+    marginHorizontal: 16,
+    marginBottom: 12,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    alignItems: 'center',
   },
-  eventEmoji: {
+  eventCardSelected: {
+    borderColor: '#8B5CF6',
+    borderWidth: 2,
+    backgroundColor: '#F5F3FF',
+  },
+  categoryBadge: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  categoryEmoji: {
     fontSize: 24,
-    marginRight: 12
   },
   eventInfo: {
-    flex: 1
+    flex: 1,
   },
   eventTitle: {
     fontSize: 16,
     fontWeight: 'bold',
     color: '#333',
-    marginBottom: 4
+    marginBottom: 4,
   },
   eventDate: {
-    fontSize: 14,
+    fontSize: 13,
     color: '#666',
-    marginBottom: 2
+    marginBottom: 2,
   },
   eventLocation: {
-    fontSize: 14,
-    color: '#8B5FBF',
-    fontWeight: '500',
-    marginBottom: 4
-  },
-  eventDescription: {
     fontSize: 13,
-    color: '#777',
-    lineHeight: 18
+    color: '#8B5CF6',
   },
-  favoriteButton: {
-    padding: 8
+  selectedIndicator: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: '#8B5CF6',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  favoriteIcon: {
-    fontSize: 18
-  }
+  selectedIcon: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
 });
-
-export default MapScreen;

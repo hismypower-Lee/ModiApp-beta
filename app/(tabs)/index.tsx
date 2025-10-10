@@ -1,9 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useEvents } from '../EventContext';
 
-const API_URL = 'https://modiapp-server-2025-do5r.vercel.app/db.json';
+import { SignedIn, SignedOut, useAuth, useOAuth } from '@clerk/clerk-expo';
+
+const API_URL = 'http://192.168.219.107:3000/events';
 
 const categories = {
   all: { name: '전체', emoji: '🏙️' },
@@ -19,42 +22,85 @@ const categories = {
   food: { name: '푸드', emoji: '🍽️' }
 };
 
+// Google 로그인 컴포넌트
+function SignInWithGoogle() {
+  const { startOAuthFlow } = useOAuth({ strategy: 'oauth_google' });
+
+  const handleGoogleSignIn = async () => {
+    try {
+      const { createdSessionId, setActive } = await startOAuthFlow();
+      if (createdSessionId) {
+        setActive!({ session: createdSessionId });
+      }
+    } catch (err) {
+      console.error('OAuth error', err);
+    }
+  };
+
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
+      <Text style={{ fontSize: 24, fontWeight: 'bold', marginBottom: 10 }}>모디맵</Text>
+      <Text style={{ fontSize: 16, marginBottom: 30, textAlign: 'center' }}>
+        즐겨찾기를 저장하려면 로그인이 필요합니다
+      </Text>
+      <TouchableOpacity
+        onPress={handleGoogleSignIn}
+        style={{
+          backgroundColor: '#8B5FBF',
+          paddingHorizontal: 30,
+          paddingVertical: 15,
+          borderRadius: 10,
+        }}
+      >
+        <Text style={{ color: 'white', fontSize: 16, fontWeight: 'bold' }}>
+          Google로 로그인
+        </Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
 export default function HomeScreen() {
-  const [events, setEvents] = useState([]);
+  const { events, setEvents } = useEvents();
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const params = useLocalSearchParams();
-const isFavoritesTab = params.tab === 'favorites';
+  const isFavoritesTab = params.tab === 'favorites';
  const [activeTab, setActiveTab] = useState(isFavoritesTab ? '즐겨찾기' : '목록');
   const [favorites, setFavorites] = useState([]);
   const router = useRouter();
+  const { signOut } = useAuth();
 
-  useEffect(() => {
-     setActiveTab(isFavoritesTab ? '즐겨찾기' : '목록');
+  // 화면 포커스될 때마다 데이터 새로고침
+  useFocusEffect(
+    useCallback(() => {
+      setActiveTab(isFavoritesTab ? '즐겨찾기' : '목록');
+      
+      const fetchData = async () => {
+        try {
+          console.log('API 호출 시작');
+          const response = await fetch(API_URL);
+          console.log('API 응답 상태:', response.status);
+          const data = await response.json();
+          console.log('API 응답 데이터:', data);
+          console.log('받은 이벤트 개수:', data.events.length);
 
-  const fetchData = async () => {
-    try {
-      console.log('API 호출 시작');
-      const response = await fetch(API_URL);
-      const data = await response.json();
-      console.log('API 응답:', data);
+          setEvents(data.events || []);
+          setLoading(false);
+
+          // 즐겨찾기 로드 추가
+          const favoriteIds = await AsyncStorage.getItem('favoriteEvents');
+          const parsedIds = favoriteIds ? JSON.parse(favoriteIds) : [];
+          setFavorites(parsedIds);
+        } catch (error) {
+          console.error('API 또는 즐겨찾기 불러오기 실패:', error);
+          setLoading(false);
+        }
+      };
       
-      setEvents(data.events || []);
-      setLoading(false);
-      
-      // 즐겨찾기 로드 추가
-      const favoriteIds = await AsyncStorage.getItem('favoriteEvents');
-      const parsedIds = favoriteIds ? JSON.parse(favoriteIds) : [];
-      setFavorites(parsedIds);
-      
-    } catch (error) {
-      console.error('API 또는 즐겨찾기 로드 오류:', error);
-      setLoading(false);
-    }
-  };
-  
-  fetchData();
-  }, [isFavoritesTab]);
+      fetchData();
+    }, [])
+  );
 
   const filteredEvents = isFavoritesTab
   ? events.filter(event => favorites.includes(event.id))
@@ -99,11 +145,24 @@ const toggleFavorite = async (eventId) => {
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>{isFavoritesTab ? '즐겨찾기' : '모디앱'}</Text>
-<Text style={styles.headerSubtitle}>{isFavoritesTab ? '저장한 이벤트 목록' : '창원 문화지도'}</Text>
+    <>
+    <SignedOut>
+      <SignInWithGoogle />
+    </SignedOut>
+    
+    <SignedIn>
+      <View style={styles.container}>
+  <View style={styles.header}>
+        <View>
+          <Text style={styles.headerTitle}>{isFavoritesTab ? '즐겨찾기' : '모디맵'}</Text>
+          <Text style={styles.headerSubtitle}>{isFavoritesTab ? '저장한 이벤트 목록' : '창원 문화지도'}</Text>
+        </View>
+        
+        <TouchableOpacity onPress={() => signOut()} style={{ backgroundColor: 'rgba(255,255,255,0.3)', paddingHorizontal: 15, paddingVertical: 8, borderRadius: 5 }}>
+          <Text style={{ color: 'white', fontSize: 14 }}>로그아웃</Text>
+        </TouchableOpacity>
       </View>
+   
 
       {/* 카테고리 탭 */}
       <ScrollView 
@@ -196,7 +255,8 @@ const toggleFavorite = async (eventId) => {
         </TouchableOpacity>
       </View>
     </View>
-
+</SignedIn>
+</>
   );
 }
 
@@ -207,7 +267,10 @@ const styles = StyleSheet.create({
   },
   header: {
     backgroundColor: '#8B5FBF',  // 보라색 추가
-    padding: 10,
+    padding:20,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     borderBottomWidth: 1,
     borderBottomColor: '#e9ecef',
   },
