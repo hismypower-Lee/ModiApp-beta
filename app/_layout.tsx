@@ -24,11 +24,13 @@ const tokenCache = {
 };
 
 // API 키 가져오기
-const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!;
+// const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY!;
+// TODO: 환경변수로 변경 필요 (보안)
+const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY || 'pk_test_ZW5hYmxpbmctY295b3RlLTYxLmNsZXJrLmFjY291bnRzLmRldiQ';
 
-if (!publishableKey) {
-  throw new Error('EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY가 없습니다!');
-}
+// if (!publishableKey) {
+//  throw new Error('EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY가 없습니다!');
+// }
 
 export default function RootLayout() {
   return (

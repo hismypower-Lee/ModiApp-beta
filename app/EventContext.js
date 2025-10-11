@@ -142,6 +142,6 @@ export const useEvents = () => {
   }
   return context;
 };
-
+export default EventContext;
 
 
