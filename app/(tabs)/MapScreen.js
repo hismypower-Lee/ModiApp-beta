@@ -1,9 +1,30 @@
 import { useContext, useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { EventContext } from '../EventContext';
 
 export default function MapScreen() {
   const { events } = useContext(EventContext);
+  // 🔥 동적 import를 위한 state
+  const [MapModule] = useState(() => {
+    if (Platform.OS !== 'web') {
+      return require('react-native-maps');
+    }
+    return null;
+  });
+
+  // 🔥 네이티브에서만 react-native-maps 로드
+
+// 🔄 네이티브에서 MapModule 로딩 대기
+if (Platform.OS !== 'web') {
+  if (!MapModule) {
+    return (
+      <View style={styles.container}>
+        <ActivityIndicator size="large" color="#8B5CF6" />
+        <Text style={{ marginTop: 10, color: '#666' }}>지도 로딩 중...</Text>
+      </View>
+    );
+  }
+}
 
   // 🌐 웹에서는 대체 화면 표시
   if (Platform.OS === 'web') {
@@ -29,8 +50,9 @@ export default function MapScreen() {
 
   // 📱 앱에서만 실행되는 코드 (웹에서는 절대 실행 안 됨)
   // MapView를 여기서 동적으로 import
-  const MapView = require('react-native-maps').default;
-  const Marker = require('react-native-maps').Marker;
+// 🔥 동적으로 로드된 MapModule 사용
+  const MapView = MapModule.default;
+  const Marker = MapModule.Marker;
 
   const mapRef = useRef(null);
   const scrollRef = useRef(null);
