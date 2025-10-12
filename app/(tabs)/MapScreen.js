@@ -1,33 +1,37 @@
 import { useContext, useRef, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
 import { EventContext } from '../EventContext';
 
 export default function MapScreen() {
   const { events } = useContext(EventContext);
 
- // 🌐 웹에서는 대체 화면 표시
-   if (Platform.OS === 'web') {
-     return (
-       <View style={styles.webContainer}>
-         <View style={styles.webContent}>
-           <Text style={styles.webEmoji}>🗺️</Text>
-           <Text style={styles.webTitle}>지도 기능은 모바일 앱에서만 사용 가능합니다</Text>
-           <Text style={styles.webSubtitle}>
-             📱 Expo Go 앱을 다운로드하여{'\n'}
-             전체 기능을 이용해보세요!
-           </Text>
-           <View style={styles.webInfoBox}>
-             <Text style={styles.webInfoText}>
-               💡 모바일 앱에서는 창원시 문화 이벤트를{'\n'}
-               지도에서 한눈에 확인할 수 있어요!
-             </Text>
-           </View>
-         </View>
-       </View>
-     );
-   }
-  
+  // 🌐 웹에서는 대체 화면 표시
+  if (Platform.OS === 'web') {
+    return (
+      <View style={styles.webContainer}>
+        <View style={styles.webContent}>
+          <Text style={styles.webEmoji}>🗺️</Text>
+          <Text style={styles.webTitle}>지도 기능은 모바일 앱에서만 사용 가능합니다</Text>
+          <Text style={styles.webSubtitle}>
+            📱 Expo Go 앱을 다운로드하여{'\n'}
+            전체 기능을 이용해보세요!
+          </Text>
+          <View style={styles.webInfoBox}>
+            <Text style={styles.webInfoText}>
+              💡 모바일 앱에서는 창원시 문화 이벤트를{'\n'}
+              지도에서 한눈에 확인할 수 있어요!
+            </Text>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  // 📱 앱에서만 실행되는 코드 (웹에서는 절대 실행 안 됨)
+  // MapView를 여기서 동적으로 import
+  const MapView = require('react-native-maps').default;
+  const Marker = require('react-native-maps').Marker;
+
   const mapRef = useRef(null);
   const scrollRef = useRef(null);
   const [selectedEvent, setSelectedEvent] = useState(null);
@@ -280,6 +284,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
   },
+
   // 🌐 웹용 스타일
   webContainer: {
     flex: 1,
